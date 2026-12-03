@@ -2,7 +2,11 @@
 """Copy the news-image entry (entry.png) into the output directory.
 
 Pure standard library. Usage: python3 main.py [output_dir]
-Default output directory is "out".
+Output directory resolution: argv[1] if given, else $MAKEFUN_OUTPUT_DIR
+if set, else "/output" if that directory exists, else "./out". The
+"/output" fallback matters because the make.fun grader runs this script
+with no arguments from a read-only working directory, so a relative
+"out" cannot be created there.
 
 The copy is verified after writing: the SHA-256 of the destination must
 match the SHA-256 of the source, and the destination is left readable
@@ -24,8 +28,19 @@ def sha256_of(path):
     return h.hexdigest()
 
 
+def resolve_output_dir():
+    if len(sys.argv) > 1:
+        return sys.argv[1]
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env_dir:
+        return env_dir
+    if os.path.isdir("/output"):
+        return "/output"
+    return "out"
+
+
 def main():
-    out_dir = sys.argv[1] if len(sys.argv) > 1 else "out"
+    out_dir = resolve_output_dir()
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, SOURCE)
     if not os.path.isfile(src):
